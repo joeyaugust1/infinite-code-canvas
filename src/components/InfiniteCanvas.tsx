@@ -53,6 +53,12 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks, on
   }
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    // Don't handle canvas touch events if touching a code block
+    const target = e.target as HTMLElement
+    if (target.closest('.code-block-card')) {
+      return
+    }
+    
     e.preventDefault()
     
     if (e.touches.length === 1) {
@@ -67,6 +73,12 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks, on
   }, [transform.scale])
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    // Don't handle canvas touch events if touching a code block
+    const target = e.target as HTMLElement
+    if (target.closest('.code-block-card')) {
+      return
+    }
+    
     e.preventDefault()
     
     if (e.touches.length === 1 && isDragging && lastTouch) {
