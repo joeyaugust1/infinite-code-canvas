@@ -156,15 +156,15 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: 
         }}
       >
         {/* Column Headers */}
-        <div className="absolute top-20 left-50 text-xl font-semibold text-primary">HTML</div>
-        <div className="absolute top-20 left-450 text-xl font-semibold text-primary">JavaScript</div>
-        <div className="absolute top-20 left-850 text-xl font-semibold text-primary">CSS</div>
-        <div className="absolute top-20 left-1250 text-xl font-semibold text-primary">Other</div>
+        <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '50px' }}>HTML</div>
+        <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '450px' }}>JavaScript</div>
+        <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '850px' }}>CSS</div>
+        <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '1250px' }}>Other</div>
 
         {/* Column Separators */}
-        <div className="absolute top-0 left-350 w-px h-full bg-border opacity-30" />
-        <div className="absolute top-0 left-750 w-px h-full bg-border opacity-30" />
-        <div className="absolute top-0 left-1150 w-px h-full bg-border opacity-30" />
+        <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '350px' }} />
+        <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '750px' }} />
+        <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '1150px' }} />
 
         {/* Connection Lines */}
         {showConnections && (
