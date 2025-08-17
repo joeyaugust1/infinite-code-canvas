@@ -1,0 +1,187 @@
+import { useRef, useEffect, useState, useCallback } from 'react'
+import { CodeBlockCard } from './CodeBlockCard'
+import { ConnectionLines } from './ConnectionLines'
+
+interface CodeBlock {
+  id: string
+  type: 'html' | 'javascript' | 'css' | 'other'
+  title: string
+  prompt: string
+  code: string
+  version: number
+  position: { x: number; y: number }
+  createdAt: string
+}
+
+interface InfiniteCanvasProps {
+  codeBlocks: CodeBlock[]
+  showConnections: boolean
+  onUpdateBlocks: (blocks: CodeBlock[]) => void
+}
+
+export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: InfiniteCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 })
+  const [isDragging, setIsDragging] = useState(false)
+  const [lastTouch, setLastTouch] = useState<{ x: number; y: number } | null>(null)
+  const [initialDistance, setInitialDistance] = useState<number | null>(null)
+  const [initialScale, setInitialScale] = useState(1)
+
+  // Home to first uploaded code block on mount
+  useEffect(() => {
+    if (codeBlocks.length > 0 && transform.x === 0 && transform.y === 0 && transform.scale === 1) {
+      const firstBlock = codeBlocks.sort((a, b) => 
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      )[0]
+      
+      setTransform({
+        x: -firstBlock.position.x + window.innerWidth / 2 - 200,
+        y: -firstBlock.position.y + window.innerHeight / 2 - 200,
+        scale: 1
+      })
+    }
+  }, [codeBlocks.length])
+
+  const getDistance = (touch1: Touch, touch2: Touch) => {
+    return Math.sqrt(
+      Math.pow(touch2.clientX - touch1.clientX, 2) +
+      Math.pow(touch2.clientY - touch1.clientY, 2)
+    )
+  }
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    e.preventDefault()
+    
+    if (e.touches.length === 1) {
+      setIsDragging(true)
+      setLastTouch({ x: e.touches[0].clientX, y: e.touches[0].clientY })
+    } else if (e.touches.length === 2) {
+      setIsDragging(false)
+      const distance = getDistance(e.touches[0], e.touches[1])
+      setInitialDistance(distance)
+      setInitialScale(transform.scale)
+    }
+  }, [transform.scale])
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    e.preventDefault()
+    
+    if (e.touches.length === 1 && isDragging && lastTouch) {
+      const deltaX = e.touches[0].clientX - lastTouch.x
+      const deltaY = e.touches[0].clientY - lastTouch.y
+      
+      setTransform(prev => ({
+        ...prev,
+        x: prev.x + deltaX,
+        y: prev.y + deltaY
+      }))
+      
+      setLastTouch({ x: e.touches[0].clientX, y: e.touches[0].clientY })
+    } else if (e.touches.length === 2 && initialDistance && initialScale) {
+      const distance = getDistance(e.touches[0], e.touches[1])
+      const scaleChange = distance / initialDistance
+      const newScale = Math.max(0.1, Math.min(3, initialScale * scaleChange))
+      
+      setTransform(prev => ({
+        ...prev,
+        scale: newScale
+      }))
+    }
+  }, [isDragging, lastTouch, initialDistance, initialScale])
+
+  const handleTouchEnd = useCallback(() => {
+    setIsDragging(false)
+    setLastTouch(null)
+    setInitialDistance(null)
+    setInitialScale(1)
+  }, [])
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button === 0) {
+      setIsDragging(true)
+      setLastTouch({ x: e.clientX, y: e.clientY })
+    }
+  }, [])
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (isDragging && lastTouch) {
+      const deltaX = e.clientX - lastTouch.x
+      const deltaY = e.clientY - lastTouch.y
+      
+      setTransform(prev => ({
+        ...prev,
+        x: prev.x + deltaX,
+        y: prev.y + deltaY
+      }))
+      
+      setLastTouch({ x: e.clientX, y: e.clientY })
+    }
+  }, [isDragging, lastTouch])
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false)
+    setLastTouch(null)
+  }, [])
+
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault()
+    const scaleChange = e.deltaY > 0 ? 0.9 : 1.1
+    const newScale = Math.max(0.1, Math.min(3, transform.scale * scaleChange))
+    
+    setTransform(prev => ({
+      ...prev,
+      scale: newScale
+    }))
+  }, [transform.scale])
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full h-full overflow-hidden cursor-grab active:cursor-grabbing select-none"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+      onWheel={handleWheel}
+    >
+      <div
+        className="relative origin-top-left transition-transform duration-100 ease-out"
+        style={{
+          transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+          width: '5000px',
+          height: '5000px'
+        }}
+      >
+        {/* Column Headers */}
+        <div className="absolute top-20 left-50 text-xl font-semibold text-primary">HTML</div>
+        <div className="absolute top-20 left-450 text-xl font-semibold text-primary">JavaScript</div>
+        <div className="absolute top-20 left-850 text-xl font-semibold text-primary">CSS</div>
+        <div className="absolute top-20 left-1250 text-xl font-semibold text-primary">Other</div>
+
+        {/* Column Separators */}
+        <div className="absolute top-0 left-350 w-px h-full bg-border opacity-30" />
+        <div className="absolute top-0 left-750 w-px h-full bg-border opacity-30" />
+        <div className="absolute top-0 left-1150 w-px h-full bg-border opacity-30" />
+
+        {/* Connection Lines */}
+        {showConnections && (
+          <ConnectionLines codeBlocks={codeBlocks} />
+        )}
+
+        {/* Code Blocks */}
+        {codeBlocks.map((block) => (
+          <CodeBlockCard
+            key={block.id}
+            block={block}
+            onUpdate={(updatedBlock) => {
+              onUpdateBlocks(codeBlocks.map(b => b.id === block.id ? updatedBlock : b))
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
