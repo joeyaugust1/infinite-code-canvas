@@ -15,6 +15,8 @@ interface CodeBlock {
   version: number
   position: { x: number; y: number }
   createdAt: string
+  isDraggable?: boolean
+  showGroupBorder?: boolean
 }
 
 function App() {
@@ -30,8 +32,20 @@ function App() {
     )
     const version = existingVersions.length + 1
     
-    const columnX = type === 'html' ? 100 : type === 'javascript' ? 500 : type === 'css' ? 900 : 1300
-    const columnY = 100 + (existingVersions.length * 400)
+    // Calculate position for new versions
+    let columnX: number
+    let columnY: number
+    
+    if (version === 1) {
+      // First version goes in the main column
+      columnX = type === 'html' ? 100 : type === 'javascript' ? 500 : type === 'css' ? 900 : 1300
+      columnY = 100 + (codeBlocks.filter(b => b.type === type && b.version === 1).length * 400)
+    } else {
+      // Subsequent versions go to the right side near "Other" column
+      const otherColumnBlocks = codeBlocks.filter(b => b.type === 'other' || b.version > 1)
+      columnX = 1700 + (Math.floor(otherColumnBlocks.length / 10) * 400)
+      columnY = 100 + ((otherColumnBlocks.length % 10) * 400)
+    }
     
     const newBlock: CodeBlock = {
       id: `${Date.now()}-${Math.random()}`,
@@ -41,10 +55,34 @@ function App() {
       code,
       version,
       position: { x: columnX, y: columnY },
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      isDraggable: false,
+      showGroupBorder: false
     }
     
     setCodeBlocks(current => [...current, newBlock])
+  }
+
+  const duplicateCodeBlock = (block: CodeBlock) => {
+    const existingVersions = codeBlocks.filter(b => 
+      b.title === block.title && b.type === block.type
+    )
+    const newVersion = Math.max(...existingVersions.map(b => b.version)) + 1
+    
+    // Place duplicate on far right
+    const farRightBlocks = codeBlocks.filter(b => b.position.x >= 1700)
+    const columnX = 1700 + (Math.floor(farRightBlocks.length / 10) * 400)
+    const columnY = 100 + ((farRightBlocks.length % 10) * 400)
+    
+    const duplicatedBlock: CodeBlock = {
+      ...block,
+      id: `${Date.now()}-${Math.random()}`,
+      version: newVersion,
+      position: { x: columnX, y: columnY },
+      createdAt: new Date().toISOString()
+    }
+    
+    setCodeBlocks(current => [...current, duplicatedBlock])
   }
 
   return (
@@ -53,6 +91,7 @@ function App() {
         codeBlocks={codeBlocks}
         showConnections={showConnections}
         onUpdateBlocks={setCodeBlocks}
+        onDuplicateBlock={duplicateCodeBlock}
       />
       
       <div className="absolute top-4 right-4 flex gap-2 z-50">

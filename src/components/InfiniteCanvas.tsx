@@ -11,15 +11,18 @@ interface CodeBlock {
   version: number
   position: { x: number; y: number }
   createdAt: string
+  isDraggable?: boolean
+  showGroupBorder?: boolean
 }
 
 interface InfiniteCanvasProps {
   codeBlocks: CodeBlock[]
   showConnections: boolean
   onUpdateBlocks: (blocks: CodeBlock[]) => void
+  onDuplicateBlock: (block: CodeBlock) => void
 }
 
-export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: InfiniteCanvasProps) {
+export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks, onDuplicateBlock }: InfiniteCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 })
   const [isDragging, setIsDragging] = useState(false)
@@ -151,7 +154,7 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: 
         className="relative origin-top-left transition-transform duration-100 ease-out"
         style={{
           transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-          width: '5000px',
+          width: '6000px',
           height: '5000px'
         }}
       >
@@ -160,11 +163,13 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: 
         <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '450px' }}>JavaScript</div>
         <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '850px' }}>CSS</div>
         <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '1250px' }}>Other</div>
+        <div className="absolute top-20 text-xl font-semibold text-primary" style={{ left: '1650px' }}>Versions</div>
 
         {/* Column Separators */}
         <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '350px' }} />
         <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '750px' }} />
         <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '1150px' }} />
+        <div className="absolute top-0 w-px h-full bg-border opacity-30" style={{ left: '1550px' }} />
 
         {/* Connection Lines */}
         {showConnections && (
@@ -172,15 +177,25 @@ export function InfiniteCanvas({ codeBlocks, showConnections, onUpdateBlocks }: 
         )}
 
         {/* Code Blocks */}
-        {codeBlocks.map((block) => (
-          <CodeBlockCard
-            key={block.id}
-            block={block}
-            onUpdate={(updatedBlock) => {
-              onUpdateBlocks(codeBlocks.map(b => b.id === block.id ? updatedBlock : b))
-            }}
-          />
-        ))}
+        {codeBlocks.map((block) => {
+          const relatedBlocks = codeBlocks.filter(b => 
+            b.title === block.title && 
+            b.type === block.type && 
+            b.id !== block.id
+          )
+          
+          return (
+            <CodeBlockCard
+              key={block.id}
+              block={block}
+              relatedBlocks={relatedBlocks}
+              onUpdate={(updatedBlock) => {
+                onUpdateBlocks(codeBlocks.map(b => b.id === block.id ? updatedBlock : b))
+              }}
+              onDuplicate={() => onDuplicateBlock(block)}
+            />
+          )
+        })}
       </div>
     </div>
   )
